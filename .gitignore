@@ -1,0 +1,35 @@
+# Environment variables
+.env
+.env.*
+
+# Node dependencies
+node_modules/
+
+# Hardhat
+contracts/artifacts/
+contracts/cache/
+
+# Generated deployment files
+contracts/deployment.json
+frontend/src/contracts/
+backend/contracts/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# ML models
+*.pkl
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+cmd.doc
+LendChain_User_Guide.docx

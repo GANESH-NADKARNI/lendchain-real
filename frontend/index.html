@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>LendChain — Real Blockchain</title>
+<!-- ethers.js v6 from CDN — real on-chain calls -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.1/ethers.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070a11;--surf:#0c1120;--card:#111827;--card2:#151e30;--border:#1a2d48;--accent:#00e5ff;--green:#00ffa3;--red:#ff4757;--yellow:#ffd32a;--purple:#a78bfa;--muted:#455573;--text:#d8e8ff;--fh:'Syne',sans-serif;--fm:'Space Mono',monospace;--r:12px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--fm);font-size:13px;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.022) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--surf)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 24px;height:56px;background:rgba(7,10,17,.94);backdrop-filter:blur(18px);border-bottom:1px solid var(--border);z-index:100}
+.logo{font-family:var(--fh);font-size:19px;font-weight:900;color:var(--accent);display:flex;align-items:center;gap:8px}
+.logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.nav-tabs{display:flex;gap:2px}
+.nav-tab{padding:5px 13px;border-radius:6px;cursor:pointer;font-family:var(--fm);font-size:11px;color:var(--muted);border:none;background:transparent;transition:all .2s}
+.nav-tab:hover{color:var(--text);background:var(--card)}
+.nav-tab.active{color:var(--accent);background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.18)}
+.wallet-area{display:flex;align-items:center;gap:8px}
+.wallet-btn{display:flex;align-items:center;gap:7px;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font-family:var(--fm);font-size:11px;cursor:pointer;transition:all .2s}
+.wallet-btn:hover{border-color:var(--accent);color:var(--accent)}
+.wallet-btn.connected{border-color:var(--green);color:var(--green);background:rgba(0,255,163,.06)}
+.chain-dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.chain-dot.live{background:var(--green);animation:pulse 2s infinite}
+/* LAYOUT */
+.main{padding-top:56px;min-height:100vh;position:relative;z-index:1}
+.page{display:none;padding:24px 28px;max-width:1220px;margin:0 auto}
+.page.active{display:block;animation:fadeUp .28s ease}
+/* CHAIN BAR */
+.chain-bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:10px 16px;background:var(--surf);border:1px solid var(--border);border-radius:10px;margin-bottom:22px;font-size:11px}
+.ci{display:flex;align-items:center;gap:5px;color:var(--muted)}
+.ci .v{font-weight:700;color:var(--text)}.ci .v.g{color:var(--green)}.ci .v.a{color:var(--accent)}.ci .v.r{color:var(--red)}
+/* HERO */
+.hero{text-align:center;padding:40px 20px 28px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(124,58,237,.14);border:1px solid rgba(124,58,237,.28);padding:4px 13px;border-radius:20px;font-size:10px;color:var(--purple);margin-bottom:14px;letter-spacing:1.5px}
+.hero h1{font-family:var(--fh);font-size:clamp(26px,5vw,52px);font-weight:900;line-height:1.05;margin-bottom:10px}
+.hero h1 span{color:var(--accent)}
+.hero p{color:var(--muted);max-width:480px;margin:0 auto 26px;line-height:1.75;font-size:12px}
+.hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:8px;font-family:var(--fm);font-size:12px;cursor:pointer;border:none;transition:all .2s;font-weight:700}
+.btn-primary{background:var(--accent);color:#070a11}.btn-primary:hover{background:#33eeff;transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,229,255,.22)}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-success{background:var(--green);color:#070a11}.btn-success:hover{background:#33ffb8}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:5px 11px;font-size:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:22px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:17px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--purple))}
+.slb{font-size:10px;color:var(--muted);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase}
+.sv{font-family:var(--fh);font-size:26px;font-weight:800}
+.sv.a{color:var(--accent)}.sv.g{color:var(--green)}.sv.y{color:var(--yellow)}
+.ss{font-size:10px;color:var(--muted);margin-top:3px}
+/* SECTION */
+.sec{font-family:var(--fh);font-size:16px;font-weight:700;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:18px}
+.ct{font-family:var(--fh);font-size:13px;font-weight:700;margin-bottom:14px;color:var(--accent)}
+/* FORM */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fi{display:flex;flex-direction:column;gap:4px}
+.fi.full{grid-column:1/-1}
+label{font-size:10px;color:var(--muted);letter-spacing:.4px}
+input,select{background:var(--surf);border:1px solid var(--border);color:var(--text);padding:8px 11px;border-radius:7px;font-family:var(--fm);font-size:12px;transition:border-color .2s;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,.07)}
+select option{background:var(--card)}
+/* ALERT */
+.alert{padding:10px 14px;border-radius:8px;margin-bottom:11px;font-size:12px;display:none;line-height:1.6;word-break:break-word}
+.alert.show{display:block}
+.al-s{background:rgba(0,255,163,.07);border:1px solid rgba(0,255,163,.22);color:var(--green)}
+.al-e{background:rgba(255,71,87,.07);border:1px solid rgba(255,71,87,.22);color:var(--red)}
+.al-i{background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.2);color:var(--accent)}
+.al-w{background:rgba(255,211,42,.07);border:1px solid rgba(255,211,42,.2);color:var(--yellow)}
+/* TX RECEIPT */
+.tx-box{background:var(--surf);border:1px solid rgba(0,255,163,.25);border-radius:8px;padding:12px;margin-top:10px;font-size:11px;display:none}
+.tx-box.show{display:block}
+.tx-link{color:var(--accent);word-break:break-all;text-decoration:none}.tx-link:hover{text-decoration:underline}
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:9px;font-weight:700;letter-spacing:.5px}
+.bg{background:rgba(0,255,163,.1);color:var(--green);border:1px solid rgba(0,255,163,.22)}
+.br{background:rgba(255,71,87,.1);color:var(--red);border:1px solid rgba(255,71,87,.22)}
+.by{background:rgba(255,211,42,.1);color:var(--yellow);border:1px solid rgba(255,211,42,.22)}
+.bb{background:rgba(0,229,255,.08);color:var(--accent);border:1px solid rgba(0,229,255,.2)}
+.bp{background:rgba(124,58,237,.1);color:var(--purple);border:1px solid rgba(124,58,237,.22)}
+/* TABLE */
+.tw{overflow-x:auto;border-radius:10px;border:1px solid var(--border);margin-bottom:18px}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--card2)}
+th{padding:10px 14px;text-align:left;font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border)}
+td{padding:10px 14px;font-size:12px;border-bottom:1px solid rgba(26,45,72,.5);vertical-align:middle}
+tr:last-child td{border-bottom:none}tr:hover td{background:rgba(0,229,255,.013)}
+.empty-td{text-align:center;color:var(--muted);padding:26px!important}
+/* SCORE */
+.score-wrap{display:flex;align-items:center;gap:18px;padding:18px;background:var(--surf);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px}
+.score-ring{width:86px;height:86px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:3px solid var(--border);flex-shrink:0;transition:border-color .5s}
+.sn{font-family:var(--fh);font-size:25px;font-weight:900;line-height:1}
+.sm{font-size:9px;color:var(--muted)}
+.score-info{flex:1}
+.srisk{font-family:var(--fh);font-size:14px;font-weight:700;margin-bottom:4px}
+.smeta{font-size:11px;color:var(--muted);margin-bottom:6px}
+.sbar-w{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.sbar{height:100%;border-radius:3px;transition:width 1s ease}
+.sflags{display:flex;flex-wrap:wrap;gap:5px}
+/* LOAN CARD */
+.loan-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:11px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;transition:border-color .2s}
+.loan-card:hover{border-color:var(--accent)}
+.lid{font-size:10px;color:var(--muted);margin-bottom:2px}
+.lamt{font-family:var(--fh);font-size:19px;font-weight:800}
+.lmeta{display:flex;flex-wrap:wrap;gap:11px;margin-top:5px;font-size:11px;color:var(--muted)}
+/* EVENT ROW */
+.erow{display:flex;justify-content:space-between;align-items:flex-start;padding:9px 12px;background:var(--surf);border-radius:7px;border:1px solid var(--border);margin-bottom:6px;gap:10px}
+.etx{font-size:10px;color:var(--accent);word-break:break-all}
+.etx a{color:var(--accent);text-decoration:none}.etx a:hover{text-decoration:underline}
+/* ADMIN ITEM */
+.adm-item{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:var(--surf);border:1px solid var(--border);border-radius:8px;margin-bottom:7px;gap:10px}
+.adm-name{font-weight:700;font-size:12px;margin-bottom:2px}
+.adm-meta{font-size:10px;color:var(--muted)}
+/* MISC */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.empty-box{text-align:center;padding:30px;color:var(--muted);font-size:12px}
+.spinner{width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
+code{background:var(--surf);padding:2px 6px;border-radius:4px;font-size:10px;color:var(--accent);border:1px solid var(--border)}
+pre{background:var(--surf);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:11px;color:var(--accent);white-space:pre-wrap;word-break:break-all;margin-top:10px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:800px){.two-col,.three-col,.fg{grid-template-columns:1fr}.fi.full{grid-column:auto}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><div class="logo-icon">🔐</div>LendChain</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('kyc')">KYC</button>
+    <button class="nav-tab" onclick="showPage('score')">ML Score</button>
+    <button class="nav-tab" onclick="showPage('loans')">Loans</button>
+    <button class="nav-tab" onclick="showPage('admin')">Admin</button>
+    <button class="nav-tab" onclick="showPage('events')">Chain Events</button>
+  </div>
+  <div class="wallet-area">
+    <button class="wallet-btn" id="wallet-btn" onclick="connectWallet()">
+      <div class="chain-dot" id="chain-dot"></div>
+      <span id="wallet-label">Connect MetaMask</span>
+    </button>
+  </div>
+</nav>
+
+<div class="main">
+
+<!-- ══ DASHBOARD ══ -->
+<div class="page active" id="page-dashboard">
+  <div class="hero">
+    <div class="hero-tag">⛓️ REAL ETHEREUM · METAMASK · WEB3.PY ORACLE</div>
+    <h1>Fraud-Proof<br><span>Digital Lending</span></h1>
+    <p>Every KYC hash, credit score, and loan lives on Ethereum. MetaMask signs user transactions. The ML oracle signs admin transactions.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary" onclick="connectWallet()">🦊 Connect MetaMask</button>
+      <button class="btn btn-ghost" onclick="showPage('kyc')">🪪 Register KYC</button>
+      <button class="btn btn-ghost" onclick="showPage('loans')">📋 Apply for Loan</button>
+    </div>
+  </div>
+
+  <div class="chain-bar" id="chain-bar">
+    <div class="ci">⛓️ <span id="cb-net" class="v r">Not connected</span></div>
+    <div class="ci">📦 Block <span id="cb-block" class="v a">—</span></div>
+    <div class="ci">💰 ETH in contract <span id="cb-eth" class="v g">—</span></div>
+    <div class="ci">📋 Loans <span id="cb-loans" class="v">—</span></div>
+    <div class="ci">👤 Apps <span id="cb-apps" class="v">—</span></div>
+    <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="refreshChain()">🔄 Refresh</button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="slb">Borrowers</div><div class="sv a" id="s-borrowers">0</div><div class="ss">Off-chain registered</div></div>
+    <div class="stat-card"><div class="slb">Chain Loans</div><div class="sv g" id="s-loans">0</div><div class="ss">On-chain counter</div></div>
+    <div class="stat-card"><div class="slb">Contract ETH</div><div class="sv g" id="s-eth">—</div><div class="ss">Locked in LendChain</div></div>
+    <div class="stat-card"><div class="slb">Chain TXs</div><div class="sv a" id="s-txs">0</div><div class="ss">This session</div></div>
+  </div>
+
+  <div class="sec">What's Real On-Chain</div>
+  <div class="three-col">
+    <div class="card"><div class="ct">✅ KYC Hash — KYCRegistry.sol</div><p style="color:var(--muted);font-size:12px;line-height:1.7">SHA-256 of your documents stored in <code>registerIdentity(bytes32)</code>. MetaMask signs the TX. Duplicate hashes rejected by contract — prevents identity cloning.</p></div>
+    <div class="card"><div class="ct">✅ Credit Score — Oracle TX</div><p style="color:var(--muted);font-size:12px;line-height:1.7">Flask backend runs ML model → oracle wallet signs <code>setCreditScore(address,uint256)</code> → score permanently on-chain in the Borrower struct.</p></div>
+    <div class="card"><div class="ct">✅ Loan + ETH Disburse</div><p style="color:var(--muted);font-size:12px;line-height:1.7">Admin calls <code>approveLoan()</code> with ETH — contract atomically creates the Loan struct and <code>transfer()</code>s ETH to borrower. <code>repayLoan()</code> signed by borrower's MetaMask.</p></div>
+  </div>
+
+  <div class="sec">How To Run</div>
+  <div class="card">
+    <pre style="color:var(--text)"><span style="color:var(--muted)"># 1. Start Hardhat local blockchain</span>
+cd contracts
+npm install
+npx hardhat node                        <span style="color:var(--green)">← keeps running in terminal</span>
+
+<span style="color:var(--muted)"># 2. Deploy contracts (new terminal)</span>
+npm run deploy:local                    <span style="color:var(--green)">← writes ABIs to frontend + backend</span>
+
+<span style="color:var(--muted)"># 3. Start Flask API (new terminal)</span>
+cd ../backend
+pip install flask flask-cors web3 python-dotenv
+python app.py                           <span style="color:var(--green)">← http://localhost:5000</span>
+
+<span style="color:var(--muted)"># 4. Open this file in browser</span>
+open frontend/index.html
+<span style="color:var(--green)">↑ Uses ethers.js + MetaMask for real on-chain signing</span>
+
+<span style="color:var(--muted)"># MetaMask: add Hardhat network</span>
+RPC: http://127.0.0.1:8545  ChainID: 31337
+Import a Hardhat account private key for test ETH</pre>
+  </div>
+</div>
+
+<!-- ══ KYC ══ -->
+<div class="page" id="page-kyc">
+  <div class="sec">🪪 KYC Identity Registration</div>
+  <div class="alert al-i show">Your documents are hashed with SHA-256 in-browser via the <strong>Web Crypto API</strong>. Only the hash goes on-chain via <code>KYCRegistry.registerIdentity()</code> — MetaMask signs the TX.</div>
+  <div id="kyc-alert" class="alert"></div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="ct">Submit KYC — Signs via MetaMask</div>
+      <div class="fg">
+        <div class="fi"><label>FULL NAME</label><input id="kn" placeholder="Arjun Kumar"></div>
+        <div class="fi"><label>EMAIL</label><input type="email" id="ke" placeholder="arjun@email.com"></div>
+        <div class="fi"><label>NATIONAL ID / AADHAAR</label><input id="ki" placeholder="XXXX-XXXX-XXXX"></div>
+        <div class="fi"><label>DATE OF BIRTH</label><input type="date" id="kd"></div>
+        <div class="fi full"><label>WALLET ADDRESS (auto-filled from MetaMask)</label><input id="kw" placeholder="Connect MetaMask first"></div>
+      </div>
+      <br>
+      <button class="btn btn-primary" id="kyc-btn" onclick="registerKYC()">🦊 Sign registerIdentity() via MetaMask</button>
+      <div id="kyc-tx" class="tx-box">
+        <div style="color:var(--green);font-weight:700;margin-bottom:6px">✅ KYC Hash Stored On-Chain</div>
+        <div>TX: <a id="kyc-tx-link" class="tx-link" target="_blank"></a></div>
+        <div style="margin-top:6px;color:var(--muted)">Hash: <span id="kyc-hash-disp" style="color:var(--accent);font-size:10px"></span></div>
+        <div style="margin-top:4px;color:var(--muted)">Block: <span id="kyc-block"></span></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ct">🔍 Query Contract Directly</div>
+        <div class="fi" style="margin-bottom:11px"><label>WALLET TO LOOK UP</label><input id="cw" placeholder="0x..."></div>
+        <button class="btn btn-ghost btn-sm" onclick="lookupKYC()">⛓ Read from KYCRegistry</button>
+        <div id="kyc-result" style="margin-top:12px"></div>
+      </div>
+      <div class="card">
+        <div class="ct">Flow</div>
+        <div style="font-size:11px;color:var(--muted);line-height:2.2">
+          <div>① Fill form — data never leaves browser</div>
+          <div>② SHA-256 hash via <code>window.crypto.subtle</code></div>
+          <div>③ MetaMask prompts: sign TX to KYCRegistry</div>
+          <div>④ TX mined → hash immutable on Ethereum</div>
+          <div>⑤ Admin calls <code>verifyIdentity()</code> on-chain</div>
+          <div>⑥ Eligible for ML scoring</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Registered Borrowers</div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>Name</th><th>Wallet</th><th>KYC Hash (on-chain)</th><th>Status</th><th>Score</th><th>Action</th></tr></thead>
+      <tbody id="borrowers-tb"><tr><td colspan="6" class="empty-td">No borrowers yet.</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ SCORE ══ -->
+<div class="page" id="page-score">
+  <div class="sec">🤖 ML Credit Scoring → Oracle → On-Chain</div>
+  <div class="alert al-i show">Score is computed server-side by the ML model. The <strong>oracle wallet</strong> signs <code>setCreditScore(address, score)</code> — permanently stored in the LendChain contract.</div>
+  <div id="score-alert" class="alert"></div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="ct">Financial Profile</div>
+      <div class="fi full" style="margin-bottom:12px"><label>WALLET (KYC must be verified)</label><input id="sw" placeholder="0x..."></div>
+      <div class="fg">
+        <div class="fi"><label>AGE</label><input type="number" id="s-age" value="32"></div>
+        <div class="fi"><label>MONTHLY INCOME (₹)</label><input type="number" id="s-inc" value="80000"></div>
+        <div class="fi"><label>EMPLOYMENT YEARS</label><input type="number" id="s-emp" value="6" step=".5"></div>
+        <div class="fi"><label>EXISTING LOANS</label><input type="number" id="s-loans" value="1"></div>
+        <div class="fi"><label>PAST DEFAULTS</label><input type="number" id="s-def" value="0"></div>
+        <div class="fi"><label>ON-TIME PAYMENTS</label><input type="number" id="s-ontime" value="20"></div>
+        <div class="fi"><label>DEBT-TO-INCOME</label><input type="number" id="s-dti" value=".28" step=".01"></div>
+        <div class="fi"><label>PRIOR APPLICATIONS</label><input type="number" id="s-apps" value="2"></div>
+        <div class="fi"><label>AVG INTERVAL (days)</label><input type="number" id="s-intv" value="120"></div>
+        <div class="fi"><label>KYC DOC SCORE (0–1)</label><input type="number" id="s-kyc" value=".95" step=".01"></div>
+        <div class="fi"><label>LOAN AMOUNT (₹)</label><input type="number" id="s-lamt" value="60000"></div>
+        <div class="fi"><label>DURATION (days)</label><input type="number" id="s-ldur" value="180"></div>
+        <div class="fi full"><label>IDENTITY VERIFIED</label><select id="s-idv"><option value="1">Yes</option><option value="0">No</option></select></div>
+      </div>
+      <br>
+      <button class="btn btn-primary" id="score-btn" onclick="runScore()">🤖 Evaluate + Push On-Chain via Oracle</button>
+      <div id="score-tx" class="tx-box">
+        <div style="color:var(--green);font-weight:700;margin-bottom:6px">✅ Score stored on-chain by oracle!</div>
+        <div>Oracle TX: <a id="score-tx-link" class="tx-link" target="_blank"></a></div>
+        <div id="score-tx-block" style="color:var(--muted);font-size:10px;margin-top:4px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div id="score-out" style="display:none">
+        <div class="score-wrap">
+          <div class="score-ring" id="sc-ring">
+            <div class="sn" id="sc-num">—</div><div class="sm">/ 1000</div>
+          </div>
+          <div class="score-info">
+            <div class="srisk" id="sc-risk">—</div>
+            <div class="smeta" id="sc-meta">—</div>
+            <div class="sbar-w"><div class="sbar" id="sc-bar"></div></div>
+            <div class="sflags" id="sc-flags"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ct">Live Contract Verification</div>
+          <div id="sc-live" style="font-size:12px;color:var(--muted)">Click to read score directly from contract.</div>
+          <button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="readScoreOnChain()">⛓ Read from LendChain</button>
+        </div>
+      </div>
+      <div id="score-ph" class="card" style="text-align:center;padding:38px">
+        <div style="font-size:38px;margin-bottom:10px">🤖</div>
+        <div style="font-family:var(--fh);font-size:14px;margin-bottom:7px">ML Oracle Scoring</div>
+        <div style="color:var(--muted);font-size:11px;line-height:1.9">Flask runs Gradient Boosting model<br>Oracle wallet signs on-chain TX<br>Score permanent on Ethereum</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LOANS ══ -->
+<div class="page" id="page-loans">
+  <div class="sec">📋 Loan Management</div>
+  <div class="alert al-w show">⚠️ <strong>applyForLoan()</strong> and <strong>repayLoan()</strong> require MetaMask — you sign real transactions. Approval is done by the admin (backend oracle wallet).</div>
+  <div id="loan-alert" class="alert"></div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="ct">Apply for Loan — Signs via MetaMask</div>
+      <div class="fi full" style="margin-bottom:11px"><label>YOUR WALLET</label><input id="lw" placeholder="Must be KYC verified + scored"></div>
+      <div class="fg">
+        <div class="fi"><label>AMOUNT (wei)</label><input type="number" id="la" value="1000000000000000000" placeholder="1 ETH = 1e18 wei"></div>
+        <div class="fi"><label>DURATION (days)</label><input type="number" id="ld" value="90" min="7" max="365"></div>
+      </div>
+      <div class="fi" style="margin-top:11px"><label>PURPOSE</label>
+        <select id="lp"><option>Business Expansion</option><option>Medical Emergency</option><option>Education</option><option>Home Improvement</option><option>Agriculture</option><option>Other</option></select>
+      </div>
+      <br>
+      <button class="btn btn-primary" onclick="applyLoan()">🦊 Sign applyForLoan() via MetaMask</button>
+      <div id="loan-tx" class="tx-box">
+        <div style="color:var(--green);font-weight:700;margin-bottom:6px">✅ Application on-chain!</div>
+        <div>TX: <a id="loan-tx-link" class="tx-link" target="_blank"></a></div>
+        <div id="loan-app-id" style="color:var(--muted);font-size:10px;margin-top:4px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ct">💳 Repay Loan — Signs via MetaMask</div>
+      <p style="color:var(--muted);font-size:11px;margin-bottom:14px;line-height:1.7">Sends exact ETH to contract. Contract validates amount, updates Loan struct, and boosts your credit score on-chain (+25 on time, +10 late).</p>
+      <div class="fi" style="margin-bottom:11px"><label>ON-CHAIN LOAN ID (from event log)</label><input type="number" id="repay-id" placeholder="1"></div>
+      <button class="btn btn-success" onclick="repayLoan()">🦊 Sign repayLoan() via MetaMask</button>
+      <div id="repay-tx" class="tx-box">
+        <div style="color:var(--green);font-weight:700;margin-bottom:6px">✅ Loan Repaid On-Chain!</div>
+        <div>TX: <a id="repay-tx-link" class="tx-link" target="_blank"></a></div>
+        <div style="color:var(--muted);font-size:10px;margin-top:4px">Credit score auto-updated on-chain</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Query Any Loan from Contract</div>
+  <div class="card">
+    <div style="display:flex;gap:10px;align-items:flex-end">
+      <div class="fi" style="flex:1"><label>LOAN ID</label><input type="number" id="ql-id" placeholder="1"></div>
+      <button class="btn btn-ghost btn-sm" onclick="fetchLoan()" style="flex-shrink:0">⛓ Read from contract</button>
+    </div>
+    <div id="ql-result"></div>
+  </div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div class="page" id="page-admin">
+  <div class="sec">🛡️ Admin Panel</div>
+  <div class="alert al-w show" style="margin-bottom:20px;">
+    ⚠️ <strong>Admin controls have been moved to a separate secure page.</strong><br>
+    Borrowers do not have access to admin functions.
+  </div>
+  <div class="card" style="text-align:center;padding:48px 32px;">
+    <div style="font-size:48px;margin-bottom:16px;">🔐</div>
+    <div style="font-size:20px;font-weight:700;margin-bottom:8px;">Admin Dashboard</div>
+    <div style="color:var(--muted);font-size:14px;margin-bottom:28px;line-height:1.7;">
+      Admin actions (verify KYC, approve/reject loans, mark defaults) are restricted to the <strong>deployer wallet only</strong>.<br>
+      The admin dashboard requires a cryptographic wallet signature to access — regular borrower wallets are rejected.
+    </div>
+    <a href="admin.html" target="_blank" style="display:inline-block;background:#3b82f6;color:#fff;padding:14px 32px;border-radius:10px;font-weight:700;font-size:15px;text-decoration:none;">
+      Open Admin Dashboard →
+    </a>
+    <div style="margin-top:16px;color:var(--muted);font-size:12px;">Opens in a new tab — MetaMask will verify you are the deployer</div>
+  </div>
+</div>
+
+<!-- ══ EVENTS ══ -->
+<div class="page" id="page-events">
+  <div class="sec">⛓️ Real On-Chain Events</div>
+  <div class="alert al-i show">Fetched live using <code>contract.events.X.get_logs()</code> via Web3.py. Every row is a real transaction mined on Ethereum.</div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="slb">Chain ID</div><div class="sv a" id="ev-chain">—</div></div>
+    <div class="stat-card"><div class="slb">Block</div><div class="sv a" id="ev-block">—</div></div>
+    <div class="stat-card"><div class="slb">ETH Locked</div><div class="sv g" id="ev-eth">—</div></div>
+    <div class="stat-card"><div class="slb">Total Loans</div><div class="sv" id="ev-loans">—</div></div>
+    <div class="stat-card"><div class="slb">Applications</div><div class="sv" id="ev-apps">—</div></div>
+  </div>
+
+  <div style="display:flex;gap:9px;margin-bottom:14px">
+    <button class="btn btn-primary btn-sm" onclick="loadEvents()">🔄 Fetch Events (last 1000 blocks)</button>
+    <button class="btn btn-ghost btn-sm" onclick="loadEvents(0)">📜 All Events (from block 0)</button>
+  </div>
+  <div id="event-log"><div class="empty-box">Click "Fetch Events" to load real on-chain events.</div></div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════════════════════
+const API      = "http://localhost:5000/api";
+const EXPLORER = ""; // "https://sepolia.etherscan.io/tx/" for Sepolia
+
+// ── Contract ABIs + addresses — loaded from deploy output ─────
+let DEP     = null;
+let KYC_ABI = [];
+let LC_ABI  = [];
+
+async function loadContracts() {
+  try {
+    DEP     = await fetch("src/contracts/deployment.json").then(r => r.json());
+    KYC_ABI = await fetch("src/contracts/KYCRegistry.abi.json").then(r => r.json());
+    LC_ABI  = await fetch("src/contracts/LendChain.abi.json").then(r => r.json());
+    log(`✅ Contracts loaded from deployment.json | LendChain: ${DEP.LendChain}`);
+  } catch(e) {
+    log("⚠️ Contracts not found — run: npm run deploy:local", "warn");
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  METAMASK + ETHERS.JS
+// ══════════════════════════════════════════════════════════════
+let provider, signer, userAddress;
+let kycContract, lcContract;
+
+async function connectWallet() {
+  if (!window.ethereum) {
+    showAlert("kyc-alert","al-e","❌ MetaMask not detected. Install MetaMask from metamask.io");
+    return;
+  }
+  try {
+    provider = new ethers.BrowserProvider(window.ethereum);
+    const accounts = await provider.send("eth_requestAccounts", []);
+    userAddress = accounts[0];
+    signer = await provider.getSigner();
+
+    if (DEP && KYC_ABI.length) {
+      kycContract = new ethers.Contract(DEP.KYCRegistry, KYC_ABI, signer);
+      lcContract  = new ethers.Contract(DEP.LendChain,   LC_ABI,  signer);
+      log(`✅ Contracts connected | KYC: ${DEP.KYCRegistry.slice(0,10)}… LC: ${DEP.LendChain.slice(0,10)}…`);
+    }
+
+    // Update nav
+    const btn = document.getElementById("wallet-btn");
+    btn.className = "wallet-btn connected";
+    btn.innerHTML = `<div class="chain-dot live"></div>${userAddress.slice(0,8)}…${userAddress.slice(-4)}`;
+
+    // Pre-fill wallet fields
+    ["kw","lw","sw"].forEach(id => { const el=document.getElementById(id); if(el) el.value=userAddress; });
+
+    window.ethereum.on("accountsChanged", a => { userAddress=a[0]; connectWallet(); });
+    showAlert("kyc-alert","al-s",`✅ MetaMask connected: ${userAddress}`);
+    refreshChain();
+  } catch(e) {
+    showAlert("kyc-alert","al-e","❌ "+e.message);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════════════════════════════
+const sw = a => a ? a.slice(0,8)+"…"+a.slice(-6) : "—";
+const sh = h => h ? h.slice(0,16)+"…"+h.slice(-10) : "—";
+
+async function sha256hex(msg) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(msg));
+  return "0x" + [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+
+function log(msg, lvl="info") {
+  const f = lvl==="warn" ? console.warn : lvl==="error" ? console.error : console.log;
+  f("[LendChain]", msg);
+}
+
+function showAlert(id, cls, html, dur=8000) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = `alert ${cls} show`;
+  el.innerHTML = html;
+  if (dur) setTimeout(() => el.classList.remove("show"), dur);
+}
+
+function showTx(boxId, linkId, txHash, blockId="", blockNum="") {
+  const box = document.getElementById(boxId);
+  const lnk = document.getElementById(linkId);
+  if (!box||!lnk) return;
+  box.classList.add("show");
+  lnk.textContent = txHash;
+  lnk.href = EXPLORER ? EXPLORER+txHash : "#";
+  if (blockId && document.getElementById(blockId))
+    document.getElementById(blockId).textContent = "Block: "+blockNum;
+}
+
+async function api(path, method="GET", body=null) {
+  const opts = {method, headers:{"Content-Type":"application/json"}};
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API+path, opts);
+  if (!r.ok) throw new Error(`API ${r.status}: ${(await r.json()).error||r.statusText}`);
+  return r.json();
+}
+
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  ["dashboard","kyc","score","loans","admin","events"].forEach((p,i) => {
+    if(p===id) document.querySelectorAll(".nav-tab")[i]?.classList.add("active");
+  });
+  if(id==="dashboard") refreshChain();
+  if(id==="events")    loadChainStatsBanner();
+}
+
+// ── Session state ─────────────────────────────────────────────
+const S = { borrowers:{}, txCount:0 };
+
+// ══════════════════════════════════════════════════════════════
+//  KYC
+// ══════════════════════════════════════════════════════════════
+async function registerKYC() {
+  const name=document.getElementById("kn").value.trim(),
+        email=document.getElementById("ke").value.trim(),
+        nid=document.getElementById("ki").value.trim(),
+        dob=document.getElementById("kd").value,
+        wallet=document.getElementById("kw").value.trim();
+
+  if(!name||!email||!nid||!dob) { showAlert("kyc-alert","al-e","❌ Fill all fields."); return; }
+  if(!wallet) { showAlert("kyc-alert","al-e","❌ Connect MetaMask first — wallet address needed."); return; }
+  if(!kycContract) { showAlert("kyc-alert","al-e","❌ Contracts not loaded. Run deploy:local first."); return; }
+
+  const btn=document.getElementById("kyc-btn");
+  btn.innerHTML='<span class="spinner"></span> Hashing + waiting for MetaMask…'; btn.disabled=true;
+
+  try {
+    // 1. SHA-256 in browser — real Web Crypto API
+    const kycHash = await sha256hex(JSON.stringify({name,email,nid,dob},null,0));
+    document.getElementById("kyc-hash-disp").textContent = kycHash;
+    log(`KYC hash: ${kycHash}`);
+
+    // 2. MetaMask signs registerIdentity(bytes32) — REAL TX
+    const bytes32 = ethers.zeroPadValue(kycHash, 32);
+    const tx  = await kycContract.registerIdentity(bytes32);
+    btn.innerHTML='<span class="spinner"></span> Waiting for block confirmation…';
+    const rc  = await tx.wait();
+
+    showTx("kyc-tx","kyc-tx-link",rc.hash,"kyc-block",rc.blockNumber);
+    showAlert("kyc-alert","al-s",
+      `✅ KYC hash stored on Ethereum!<br>TX: <code>${sh(rc.hash)}</code> · Block ${rc.blockNumber}`);
+
+    // 3. Register off-chain cache via backend
+    await api("/kyc/register","POST",{full_name:name,email,national_id:nid,date_of_birth:dob,wallet_address:wallet});
+    S.borrowers[wallet] = {wallet,name,email,kyc_hash:kycHash,status:"PENDING",score:null};
+    S.txCount++;
+    renderBorrowers();
+  } catch(e) {
+    if(e.code==="ACTION_REJECTED") showAlert("kyc-alert","al-w","⚠️ MetaMask: transaction rejected by user.");
+    else showAlert("kyc-alert","al-e","❌ "+e.message);
+  }
+  btn.innerHTML="🦊 Sign registerIdentity() via MetaMask"; btn.disabled=false;
+}
+
+async function lookupKYC() {
+  const wallet=document.getElementById("cw").value.trim();
+  const el=document.getElementById("kyc-result");
+  if(!wallet){el.innerHTML='<span style="color:var(--red)">Enter wallet address</span>';return;}
+  try {
+    // Read directly from contract via ethers.js
+    if(kycContract) {
+      const raw = await kycContract.identities(wallet);
+      const verified = await kycContract.isVerified(wallet);
+      el.innerHTML=`<div style="font-size:12px;line-height:2.1">
+        <div><strong>On-Chain Data (live from contract):</strong></div>
+        <div>Hash: <span style="color:var(--accent);font-size:10px">${raw.kycHash}</span></div>
+        <div>Verified: <span class="badge ${raw.isVerified?"bg":"by"}">${raw.isVerified?"YES":"NO"}</span></div>
+        <div>Level: ${raw.level} · ExpiresAt: ${raw.expiresAt > 0n ? new Date(Number(raw.expiresAt)*1000).toLocaleDateString() : "—"}</div>
+        <div>IsVerified (live): <span class="badge ${verified?"bg":"br"}">${verified?"✅ ACTIVE":"❌ NOT VERIFIED"}</span></div>
+      </div>`;
+    } else {
+      // Fallback to backend API
+      const r = await api(`/kyc/status/${wallet}`);
+      el.innerHTML=`<pre>${JSON.stringify(r.on_chain||r.off_chain,null,2)}</pre>`;
+    }
+  } catch(e) { el.innerHTML=`<span style="color:var(--red)">Error: ${e.message}</span>`; }
+}
+
+function renderBorrowers() {
+  const tb=document.getElementById("borrowers-tb");
+  const list=Object.values(S.borrowers);
+  if(!list.length){tb.innerHTML=`<tr><td colspan="6" class="empty-td">No borrowers yet.</td></tr>`;return;}
+  const sc={VERIFIED:"bg",PENDING:"by"};
+  tb.innerHTML=list.map(b=>`<tr>
+    <td>${b.name}</td>
+    <td style="color:var(--accent);font-size:10px">${sw(b.wallet)}</td>
+    <td style="color:var(--muted);font-size:9px">${sh(b.kyc_hash||"—")}</td>
+    <td><span class="badge ${sc[b.status]||"by"}">${b.status}</span></td>
+    <td>${b.score!=null?`<strong>${b.score}</strong>/1000`:`<span style="color:var(--muted)">—</span>`}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="document.getElementById('av-wallet').value='${b.wallet}';showPage('admin')">Admin →</button></td>
+  </tr>`).join("");
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ML SCORING
+// ══════════════════════════════════════════════════════════════
+async function runScore() {
+  const wallet=document.getElementById("sw").value.trim();
+  const btn=document.getElementById("score-btn");
+  btn.innerHTML='<span class="spinner"></span> Evaluating + oracle signing…'; btn.disabled=true;
+
+  const body={
+    wallet_address:wallet,
+    age:+document.getElementById("s-age").value,
+    monthly_income:+document.getElementById("s-inc").value,
+    employment_years:+document.getElementById("s-emp").value,
+    existing_loans:+document.getElementById("s-loans").value,
+    past_defaults:+document.getElementById("s-def").value,
+    on_time_payments:+document.getElementById("s-ontime").value,
+    debt_to_income_ratio:+document.getElementById("s-dti").value,
+    num_loan_applications:+document.getElementById("s-apps").value,
+    avg_application_interval_days:+document.getElementById("s-intv").value,
+    kyc_document_score:+document.getElementById("s-kyc").value,
+    loan_amount_requested:+document.getElementById("s-lamt").value,
+    loan_duration_days:+document.getElementById("s-ldur").value,
+    identity_verified:+document.getElementById("s-idv").value,
+  };
+
+  try {
+    const res = await api("/score/evaluate","POST",body);
+    const {credit_score:score, risk_level:risk, interest_rate_pct:rate,
+           max_loan_amount:max_loan, fraud_flags:flags, on_chain_tx:tx} = res;
+    const col = score>=700?"var(--green)":score>=500?"var(--yellow)":"var(--red)";
+
+    document.getElementById("sc-num").textContent=score;
+    document.getElementById("sc-num").style.color=col;
+    document.getElementById("sc-ring").style.borderColor=col;
+    document.getElementById("sc-risk").textContent=risk+" RISK";
+    document.getElementById("sc-risk").style.color=col;
+    document.getElementById("sc-meta").textContent=`Rate: ${rate}%  ·  Max loan: ₹${max_loan.toLocaleString("en-IN")}`;
+    document.getElementById("sc-bar").style.width=(score/10)+"%";
+    document.getElementById("sc-bar").style.background=col;
+    document.getElementById("sc-flags").innerHTML=flags?.length
+      ?flags.map(f=>`<span class="badge br">⚠ ${f}</span>`).join("")
+      :`<span class="badge bg">✓ No fraud flags</span>`;
+
+    document.getElementById("score-out").style.display="block";
+    document.getElementById("score-ph").style.display="none";
+
+    if(tx) {
+      showTx("score-tx","score-tx-link",tx,"score-tx-block",res.block||"confirmed");
+      showAlert("score-alert","al-s",`✅ Score ${score}/1000 stored on-chain by oracle!<br>TX: <code>${sh(tx)}</code>`);
+      S.txCount++;
+    } else {
+      showAlert("score-alert","al-w",`Score: ${score}/1000 computed but blockchain not connected — start Hardhat node.`);
+    }
+
+    if(wallet && S.borrowers[wallet]) S.borrowers[wallet].score=score;
+    renderBorrowers();
+  } catch(e) { showAlert("score-alert","al-e","❌ "+e.message); }
+  btn.innerHTML="🤖 Evaluate + Push On-Chain via Oracle"; btn.disabled=false;
+}
+
+async function readScoreOnChain() {
+  const wallet=document.getElementById("sw").value.trim();
+  const el=document.getElementById("sc-live");
+  if(!wallet){el.innerHTML='<span style="color:var(--red)">Enter wallet first</span>';return;}
+  try {
+    // Direct ethers.js call — no backend needed
+    if(lcContract) {
+      const b = await lcContract.getBorrower(wallet);
+      const [elig,reason] = await lcContract.isEligible(wallet);
+      el.innerHTML=`<div style="color:var(--green)">✅ Live from LendChain contract:</div>
+        <div style="font-size:12px;line-height:2;margin-top:6px">
+          Credit Score: <strong style="color:var(--accent)">${b.creditScore.toString()}/1000</strong><br>
+          Active Loans: ${b.activeLoans.toString()}  ·  Defaults: ${b.defaultCount.toString()}<br>
+          Blacklisted: ${b.blacklisted?"⚠️ YES":"✅ No"}<br>
+          Eligible: <span class="badge ${elig?"bg":"br"}">${elig?"YES":reason}</span>
+        </div>`;
+    } else {
+      const r=await api(`/score/onchain/${wallet}`);
+      el.innerHTML=`<pre>${JSON.stringify(r,null,2)}</pre>`;
+    }
+  } catch(e) { el.innerHTML=`<span style="color:var(--red)">Error: ${e.message}</span>`; }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  LOANS
+// ══════════════════════════════════════════════════════════════
+async function applyLoan() {
+  if(!lcContract){showAlert("loan-alert","al-e","❌ Connect MetaMask + load contracts first.");return;}
+  const amount = BigInt(document.getElementById("la").value);
+  const days   = Number(document.getElementById("ld").value);
+  const purpose= document.getElementById("lp").value;
+
+  if(!amount){showAlert("loan-alert","al-e","❌ Enter amount in wei.");return;}
+
+  try {
+    // MetaMask signs applyForLoan() — REAL TX
+    const tx = await lcContract.applyForLoan(amount, days, purpose);
+    showAlert("loan-alert","al-i",'<span class="spinner"></span> Waiting for confirmation…',0);
+    const rc = await tx.wait();
+
+    // Parse the Applied event to get appId
+    let appId = null;
+    for(const log of rc.logs) {
+      try {
+        const parsed = lcContract.interface.parseLog(log);
+        if(parsed?.name==="Applied") { appId=parsed.args.appId.toString(); break; }
+      } catch{}
+    }
+
+    showTx("loan-tx","loan-tx-link",rc.hash);
+    if(appId) document.getElementById("loan-app-id").textContent=`Application ID: ${appId} (use this for admin approval)`;
+    showAlert("loan-alert","al-s",`✅ Loan applied on-chain! App ID: ${appId??'—'} · TX: <code>${sh(rc.hash)}</code>`);
+    S.txCount++;
+  } catch(e) {
+    if(e.code==="ACTION_REJECTED") showAlert("loan-alert","al-w","⚠️ MetaMask: rejected by user.");
+    else showAlert("loan-alert","al-e","❌ "+e.message);
+  }
+}
+
+async function repayLoan() {
+  if(!lcContract){showAlert("loan-alert","al-e","❌ Connect MetaMask + load contracts first.");return;}
+  const loanId=Number(document.getElementById("repay-id").value);
+  if(!loanId){showAlert("loan-alert","al-e","❌ Enter loan ID.");return;}
+
+  try {
+    // Fetch exact amount due from contract
+    const loan = await lcContract.getLoan(loanId);
+    const remaining = loan.totalDue - loan.amountRepaid;
+    if(remaining<=0n){showAlert("loan-alert","al-w","Loan already fully repaid.");return;}
+
+    showAlert("loan-alert","al-i",`<span class="spinner"></span> Sending ${ethers.formatEther(remaining)} ETH to contract…`,0);
+
+    // MetaMask signs repayLoan() with exact ETH — REAL TX
+    const tx = await lcContract.repayLoan(loanId, {value: remaining});
+    const rc = await tx.wait();
+
+    showTx("repay-tx","repay-tx-link",rc.hash);
+    showAlert("loan-alert","al-s",`✅ Repaid ${ethers.formatEther(remaining)} ETH on-chain! Credit score boosted. TX: <code>${sh(rc.hash)}</code>`);
+    S.txCount++;
+  } catch(e) {
+    if(e.code==="ACTION_REJECTED") showAlert("loan-alert","al-w","⚠️ MetaMask: rejected by user.");
+    else showAlert("loan-alert","al-e","❌ "+e.message);
+  }
+}
+
+async function fetchLoan() {
+  const id=Number(document.getElementById("ql-id").value);
+  const el=document.getElementById("ql-result");
+  if(!id){el.innerHTML="";return;}
+  try {
+    if(lcContract) {
+      const ln = await lcContract.getLoan(id);
+      const STATUS=["PENDING","ACTIVE","REPAID","DEFAULTED","REJECTED"];
+      el.innerHTML=`<pre>${JSON.stringify({
+        id: ln.id.toString(), borrower: ln.borrower,
+        principal: ethers.formatEther(ln.principal)+" ETH",
+        total_due: ethers.formatEther(ln.totalDue)+" ETH",
+        amount_repaid: ethers.formatEther(ln.amountRepaid)+" ETH",
+        status: STATUS[ln.status]||"UNKNOWN",
+        due_date: new Date(Number(ln.dueDate)*1000).toLocaleString(),
+        purpose: ln.purpose,
+      },null,2)}</pre>`;
+    } else {
+      const r=await api(`/loans/${id}`);
+      el.innerHTML=`<pre>${JSON.stringify(r.loan,null,2)}</pre>`;
+    }
+  } catch(e) { el.innerHTML=`<pre style="color:var(--red)">${e.message}</pre>`; }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ADMIN — backend signs TXs
+// ══════════════════════════════════════════════════════════════
+async function adminVerifyKYC() {
+  const wallet=document.getElementById("av-wallet").value.trim();
+  if(!wallet){showAlert("kyc-alert","al-e","❌ Enter wallet.");return;}
+  try {
+    const r=await api("/kyc/verify/"+wallet,"POST",{level:2});
+    if(!r.success) throw new Error(r.error);
+    showTx("av-tx","av-tx-link",r.on_chain_tx||"—");
+    showAlert("kyc-alert","al-s",`✅ KYC verified on-chain! TX: <code>${sh(r.on_chain_tx)}</code>`);
+    if(S.borrowers[wallet]) S.borrowers[wallet].status="VERIFIED";
+    renderBorrowers(); S.txCount++;
+  } catch(e){showAlert("kyc-alert","al-e","❌ "+e.message);}
+}
+
+async function adminApproveLoan() {
+  const appId=Number(document.getElementById("aa-id").value);
+  if(!appId){showAlert("loan-alert","al-e","❌ Enter app ID.");return;}
+  try {
+    const r=await api("/loans/approve","POST",{app_id:appId});
+    if(!r.success) throw new Error(r.error);
+    showTx("aa-tx","aa-tx-link",r.on_chain_tx||"—");
+    showAlert("loan-alert","al-s",`✅ Loan approved + ETH disbursed on-chain! TX: <code>${sh(r.on_chain_tx)}</code>`);
+    S.txCount++;
+  } catch(e){showAlert("loan-alert","al-e","❌ "+e.message);}
+}
+
+async function adminRejectLoan() {
+  const appId=Number(document.getElementById("ar-id").value);
+  const reason=document.getElementById("ar-reason").value||"Admin decision";
+  if(!appId) return;
+  try {
+    const r=await api("/loans/reject","POST",{app_id:appId,reason});
+    if(!r.success) throw new Error(r.error);
+    showTx("ar-tx","ar-tx-link",r.on_chain_tx||"—");
+  } catch(e){showAlert("loan-alert","al-e","❌ "+e.message);}
+}
+
+async function adminDefault() {
+  const loanId=Number(document.getElementById("ad-id").value);
+  if(!loanId) return;
+  try {
+    const r=await api("/loans/default","POST",{loan_id:loanId});
+    if(!r.success) throw new Error(r.error);
+    showTx("ad-tx","ad-tx-link",r.on_chain_tx||"—");
+  } catch(e){showAlert("loan-alert","al-e","❌ "+e.message);}
+}
+
+async function queryBorrower() {
+  const w=document.getElementById("qb-wallet").value.trim();
+  const el=document.getElementById("qb-result");
+  el.style.display="block";
+  try {
+    if(lcContract && w) {
+      const b=await lcContract.getBorrower(w);
+      const [elig,reason]=await lcContract.isEligible(w);
+      el.textContent=JSON.stringify({
+        wallet:b.wallet, credit_score:b.creditScore.toString(),
+        active_loans:b.activeLoans.toString(), default_count:b.defaultCount.toString(),
+        blacklisted:b.blacklisted, eligible:elig, reason
+      },null,2);
+    } else {
+      const r=await api(`/borrowers/${w}/onchain`);
+      el.textContent=JSON.stringify(r,null,2);
+    }
+  } catch(e){el.textContent="Error: "+e.message;}
+}
+
+async function queryEligibility() {
+  const w=document.getElementById("qb-wallet").value.trim();
+  const el=document.getElementById("qb-result");
+  el.style.display="block";
+  try {
+    if(lcContract && w) {
+      const [elig,reason]=await lcContract.isEligible(w);
+      el.textContent=JSON.stringify({eligible:elig,reason},null,2);
+    }
+  } catch(e){el.textContent="Error: "+e.message;}
+}
+
+async function queryLoan() {
+  const id=Number(document.getElementById("qb-loan").value);
+  const el=document.getElementById("qb-result");
+  el.style.display="block";
+  if(!id){el.textContent="Enter loan ID"; return;}
+  try { await fetchLoan(); el.textContent="See loan result above"; }
+  catch(e){el.textContent="Error: "+e.message;}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CHAIN EVENTS
+// ══════════════════════════════════════════════════════════════
+async function loadEvents(fromBlock) {
+  const el=document.getElementById("event-log");
+  el.innerHTML=`<div style="text-align:center;padding:22px"><span class="spinner"></span> Fetching from blockchain via Web3.py…</div>`;
+  await loadChainStatsBanner();
+  try {
+    let fb=fromBlock;
+    if(fb===undefined) {
+      const s=await api("/chain/stats");
+      fb=Math.max(0, s.block_number-1000);
+    }
+    const res=await api(`/chain/events?from_block=${fb}`);
+    const events=res.events||[];
+    if(!events.length){el.innerHTML=`<div class="empty-box">No events from block ${fb}. Try "All Events".</div>`;return;}
+    const tc={LoanApplied:"by",LoanOpened:"bb",LoanRepaid:"bg",ScoreSet:"bp",KYCVerified:"bg",KYCRegistered:"bb",LoanDefaulted:"br"};
+    el.innerHTML=events.map(e=>`
+      <div class="erow">
+        <div>
+          <span class="badge ${tc[e.event]||"bb"}">${e.event}</span>
+          <div class="etx" style="margin-top:4px">TX: <a href="${EXPLORER?EXPLORER+e.tx:"#"}" target="_blank">${e.tx}</a></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:2px">
+            Block ${e.block}
+            ${e.applicant||e.borrower||e.user?` · ${sw(e.applicant||e.borrower||e.user)}`:""}
+            ${e.amount?` · ${e.amount} ETH`:""}
+            ${e.score?` · Score: ${e.score}`:""}
+          </div>
+        </div>
+      </div>`).join("");
+  } catch(e){el.innerHTML=`<div class="empty-box" style="color:var(--red)">Backend offline: ${e.message}<br><small>Start: cd backend && python app.py</small></div>`;}
+}
+
+async function loadChainStatsBanner() {
+  try {
+    const s=await api("/chain/stats");
+    document.getElementById("ev-chain").textContent =s.chain_id===31337?"Hardhat (31337)":"Sepolia (11155111)";
+    document.getElementById("ev-block").textContent =s.block_number;
+    document.getElementById("ev-eth").textContent   =s.contract_balance+" ETH";
+    document.getElementById("ev-loans").textContent =s.loan_counter;
+    document.getElementById("ev-apps").textContent  =s.app_counter;
+  } catch(e){}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  CHAIN BAR + STATS
+// ══════════════════════════════════════════════════════════════
+async function refreshChain() {
+  try {
+    const s=await api("/chain/stats");
+    const net=s.chain_id===31337?"Hardhat (31337)":"Sepolia (11155111)";
+    document.getElementById("cb-net").textContent=net;
+    document.getElementById("cb-net").className="v g";
+    document.getElementById("cb-block").textContent=s.block_number;
+    document.getElementById("cb-eth").textContent=s.contract_balance+" ETH";
+    document.getElementById("cb-loans").textContent=s.loan_counter;
+    document.getElementById("cb-apps").textContent=s.app_counter;
+    document.getElementById("s-loans").textContent=s.loan_counter;
+    document.getElementById("s-eth").textContent=s.contract_balance+" ETH";
+  } catch(e){
+    document.getElementById("cb-net").textContent="Offline — start Flask backend";
+    document.getElementById("cb-net").className="v r";
+  }
+  try {
+    const d=await api("/dashboard/stats");
+    document.getElementById("s-borrowers").textContent=d.total_borrowers;
+    document.getElementById("s-txs").textContent=S.txCount;
+  } catch(e){}
+}
+
+// ══════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════
+(async () => {
+  await loadContracts();
+  await refreshChain();
+  // Auto reconnect if MetaMask already authorized
+  if(window.ethereum?.selectedAddress) await connectWallet();
+})();
+</script>
+</body>
+</html>
