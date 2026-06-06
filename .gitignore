@@ -33,3 +33,4 @@ __pycache__/
 Thumbs.db
 cmd.doc
 LendChain_User_Guide.docx
+backend\venv
